@@ -27,12 +27,38 @@
         }, 1100)
     }
 
+    // Initial autofocus must survive the parent portal focusing the iframe,
+    // which resets focus inside the frame to <body>.
+    let initialFocusActive = true
+
+    function focusInitialInput() {
+        if (!initialFocusActive || hasChatMessages.value) return
+        const active = document.activeElement
+        if (active && active !== document.body) return
+        const input = document.querySelector('.user-input')
+        if (input) input.focus({ preventScroll: true })
+    }
+
+    function onWindowFocus() {
+        // Defer so the browser finishes moving focus into the frame first
+        setTimeout(focusInitialInput, 0)
+    }
+
+    function stopInitialFocus() {
+        if (!initialFocusActive) return
+        initialFocusActive = false
+        window.removeEventListener('focus', onWindowFocus)
+        window.removeEventListener('pointerdown', stopInitialFocus, true)
+        window.removeEventListener('keydown', stopInitialFocus, true)
+    }
+
     onMounted(() => {
         portalDebugLog('Mounted. origin=', window.location.origin, 'href=', window.location.href)
 
-        const input = document.querySelector('.user-input')
-        if (input)
-            input.focus()
+        focusInitialInput()
+        window.addEventListener('focus', onWindowFocus)
+        window.addEventListener('pointerdown', stopInitialFocus, true)
+        window.addEventListener('keydown', stopInitialFocus, true)
 
         notifyParentReady()
         portalDebugLog('Attaching window message listener')
@@ -40,6 +66,7 @@
     })
 
     onBeforeUnmount(() => {
+        stopInitialFocus()
         window.removeEventListener('message', onPortalMessage)
     })
 
@@ -58,6 +85,7 @@
                 // Response contains user email
                 userEmail.value = msg.userEmail || null
                 portalDebugLog('Parent portal acknowledged READY message. User email set:', userEmail.value)
+                focusInitialInput()
                 return
             }
             case 'LOAD_CONVERSATION': {
@@ -66,6 +94,7 @@
                 const permit = msg.permit
                 if (!permit || typeof permit !== 'string') return
 
+                stopInitialFocus()
                 if (chat.value?.loadConversation) {
                     // Do not trust or forward any userEmail / id from postMessage.
                     chat.value.loadConversation(permit)
