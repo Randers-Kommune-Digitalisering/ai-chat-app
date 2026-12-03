@@ -1843,15 +1843,15 @@ class AzureOpenAITitleGenerator:
         system_prompt = {
             "role": "system",
             "content": (
-                "Du er en hjælpsom assistent, der genererer korte og præcise titler "
-                "(maksimalt 24 tegn) til samtaler baseret på brugerens første besked. "
-                "Titlen skal være på dansk og opsummere samtalens emne uden at inkludere "
-                "citater eller referencer."
+                "Generer en kort og præcis titel (1-3 ord, maksimalt 24 tegn) "
+                "til samtaler baseret på brugerens første besked. "
+                "Titlen skal være på dansk og opsummere samtalens emne. "
+                "Svar kun med selve titlen uden yderligere tekst."
             ),
         }
         user_prompt = {
             "role": "user",
-            "content": f"Generer en kort titel for følgende besked: '{conversation_messages[0]['content']}'",
+            "content": conversation_messages[0]['content'],
         }
 
         response = self.client.chat.completions.create(
